@@ -6,8 +6,6 @@ import socket
 import subprocess
 import time
 from concurrent.futures.thread import ThreadPoolExecutor
-from operator import contains
-
 import psutil
 import requests
 from Networking.Objects import NetworkInterface, PortJack, RouterUnit

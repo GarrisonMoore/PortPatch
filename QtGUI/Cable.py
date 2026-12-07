@@ -1,3 +1,7 @@
+"""
+Simulates a hanging physical cable using Verlet integration (Position-based particle physics)
+
+"""
 import math
 from PySide6.QtWidgets import QWidget, QApplication
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, Qt
@@ -8,7 +12,7 @@ LED_ACTIVE = "#00ff00"  # Bright green traffic LED
 ACCENT_WAN = "#d97706"  # Amber / orange WAN stripe
 CABLE_STANDBY = "#38bdf8"  # Cyan connected-but-disabled wire
 
-# --- Rope Physics Constants ---
+#
 NUM_NODES = 22
 GRAVITY = 0.55
 DAMPING = 0.985

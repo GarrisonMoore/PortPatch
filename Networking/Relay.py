@@ -1,3 +1,6 @@
+"""
+Builds a layer 4 TCP reverse proxy using asyncio streams and ipaddress module
+"""
 import asyncio
 import ipaddress
 from Networking.Objects import PortJack
@@ -7,8 +10,6 @@ from Networking.Objects import PortJack
 class PatchCable:
     """
     Represents a physical connection between two PortJacks.
-
-    Will use a layer 4 TCP reverse proxy to route traffic between the two PortJacks.
     """
     def __init__(self, source_jack: PortJack, dest_jack: PortJack):
         if dest_jack.interface.is_local:
@@ -52,17 +53,22 @@ class PatchCable:
         """
         Handles a client connection
         """
+        # get the client IP
         client_ip = local_writer.get_extra_info("peername")[0]
 
+        # check if the jacks rule is enabled and client is allowed first
         if not self.source_jack.enabled or not self.is_client_allowed(client_ip):
             local_writer.close()
             return
 
+        # try to initiate 2 way stream
         try:
+            # outbound connection
             remote_reader, remote_writer = await(
                 asyncio.open_connection(self.dest_jack.interface.ip_addr,
                                         int(self.dest_jack.port))
             )
+            # await bidirectional forwarding
             await(asyncio.gather(self.pipe(local_reader, remote_writer),
                                  self.pipe(remote_reader, local_writer)))
         except ConnectionRefusedError as e:
@@ -72,6 +78,7 @@ class PatchCable:
         """
         Starts the relay (proxy)
         """
+        # bind a TCP socket to a local IP address and port
         self._server = await(asyncio.start_server(
             self.handle_client,
             self.source_jack.interface.ip_addr,

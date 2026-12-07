@@ -4,14 +4,13 @@ from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QFrame, QGridLayout, QScrollArea
 )
-from PySide6.QtCore import Qt, QPoint, QEvent
+from PySide6.QtCore import Qt, QPoint, QEvent, QTimer
 from QtGUI.Cable import CableOverlay
 from QtGUI.Port import PortWidget
 from QtGUI.Threading import AsyncRelayThread, ScanWorker
 from Networking.Backend import RouterUnit, NetworkBackend, PortJack, NetworkInterface
 from Networking.Relay import PatchCable
 
-# Port Accents, Pins & Status LEDs
 ACCENT_WAN = "#d97706"  # Amber / orange WAN stripe
 ACCENT_LAN = "#f3f4f6"  # Crisp off-white LAN stripe
 GOLD_PIN = "#d4af37"  # Metallic gold RJ45 contact pins
@@ -30,7 +29,7 @@ class MainWindow(QMainWindow):
         self.backend = NetworkBackend()
         self.routers = [RouterUnit(iface, ports_quant=20) for iface in self.backend.get_all_interfaces()]
 
-        self.setWindowTitle("NetworkSwitch")
+        self.setWindowTitle("PortPatch")
 
         self.cables: list[tuple[PortWidget, PortWidget, PatchCable]] = []
 
@@ -61,7 +60,7 @@ class MainWindow(QMainWindow):
         self.remote_rack.addWidget(self.remote_rack_label)
         self.main_layout.addLayout(self.remote_rack)
 
-        # necessary idk why
+        # Scroll bar
         scroll_area = QScrollArea()
         scroll_area.setWidget(self.container)
         scroll_area.setWidgetResizable(True)
@@ -71,30 +70,59 @@ class MainWindow(QMainWindow):
         self.cable_overlay = CableOverlay(self.container, self.cables)
         self.container.installEventFilter(self)
 
+    def fit_window_to_content(self):
+        self.main_layout.activate()
+        self.container.adjustSize()
+        hint = self.container.sizeHint()
+
+        # pad for borders / scroll area
+        target_w = hint.width() + 45
+        target_h = hint.height() + 45
+
+        screen = self.screen() or QApplication.primaryScreen()
+        if screen is not None:
+            avail = screen.availableGeometry()
+            target_w = min(target_w, int(avail.width() * 0.9))
+            target_h = min(target_h, int(avail.height() * 0.9))
+
+        self.resize(target_w, target_h)
+
     def eventFilter(self, watched, event):
+        """
+        Keeps cable_overlay matched to self.container's full size and stacked on top whenever the container resizes.
+        """
         if watched is self.container and event.type() == QEvent.Type.Resize:
             self.cable_overlay.setGeometry(self.container.rect())
             self.cable_overlay.raise_()
         return super().eventFilter(watched, event)
 
     def on_drag_started(self, src_widget: PortWidget):
+        """
+        Initializes the live drag cable on cable_overlay anchored at src_widget and tracking the cursor.
+        """
         self.cable_overlay.setGeometry(self.container.rect())
         self.cable_overlay.drag_start_widget = src_widget
         self.cable_overlay.drag_cursor_pos = QCursor.pos()
         self.cable_overlay.raise_()
         target = QApplication.widgetAt(QCursor.pos())
-        print(f"[Drag Started] Over widget: {target}")
+        print(f"\n[Drag Started] Over widget: {target}")
 
     def on_drag_moved(self, global_pos: QPoint):
+        """
+        Match cable position to mouse position on movement
+        """
         self.cable_overlay.drag_cursor_pos = global_pos
 
     def on_drag_released(self, src_widget: PortWidget, global_pos: QPoint):
         """
-
+        Defines behavior when releasing a drag
         """
+
+        # clear drag state
         self.cable_overlay.drag_start_widget = None
         self.cable_overlay.drag_cursor_pos = None
 
+        # check what widget the drag was released over
         target = QApplication.widgetAt(global_pos)
         print(f"[Drag Released] Over widget: {target}")
 
@@ -114,6 +142,10 @@ class MainWindow(QMainWindow):
                 f"[Wired] {src_widget.jack.interface.ip_addr}:{src_widget.jack.port} "
                 f"-> {target.jack.interface.ip_addr}:{target.jack.port}"
             )
+
+        else:
+            raise Exception("Cable can only be connected to an active port on an interface in the discovery rack.\n"
+                            "Please configure a port on the discovery rack and connect your cable to it.")
 
         self.cable_overlay.update()
 
@@ -190,7 +222,7 @@ class MainWindow(QMainWindow):
 
     def create_discovery_rack(self):
         """
-        Creates the ISP bay using QFrame
+        Gets the default route and starts ScanWorker to populate the discovery rack
         """
         default_routes = self.backend.get_default_interface()
         if not default_routes:
@@ -206,7 +238,9 @@ class MainWindow(QMainWindow):
         remote_routers = [RouterUnit(iface, ports_quant=20) for iface in discovered_ifaces]
         for router in remote_routers:
             self.remote_rack.addWidget(self.create_router_chassis(router))
+        QTimer.singleShot(0, self.fit_window_to_content)
         self.cable_overlay.raise_()
+
 
 
 def main():
@@ -226,6 +260,7 @@ def main():
     window = MainWindow()
     window.populate_local_rack(window.routers)
     window.create_discovery_rack()
+    window.fit_window_to_content()
 
     # windows are hidden by default
     window.show()

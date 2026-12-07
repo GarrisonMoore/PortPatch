@@ -175,11 +175,17 @@ class PortConfigWindow(QDialog):
             self.jack.allow_deny = self.allow_deny_box.currentText()
             self.jack.target_ips = [self.whitelist.item(i).text() for i in range(self.whitelist.count())]
 
+
             print(f"{self.jack.jack_id} config saved:\n"
-                  f"[{onoff_str}]\n"
-                  f"[Protocol: {self.jack.protocol}]\n"
-                  f"[Port: {self.jack.port}]\n"
-                  f"[{self.jack.allow_deny}: {self.jack.target_ips}]\n")
+                f"[{onoff_str}]\n"
+                f"[Protocol: {self.jack.protocol}]\n"
+                f"[Port: {self.jack.port}]")
+            if not self.jack.target_ips:
+                empty_list_str = "None"
+                print(f"[{self.jack.allow_deny}: {empty_list_str}]\n")
+            else:
+                print(f"[{self.jack.allow_deny}: {self.jack.target_ips}]\n")
+
         else:
             self.jack.port = self.port_entry.text().strip()
             print(f"{self.jack.jack_id} config saved:\n"
