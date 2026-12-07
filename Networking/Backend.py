@@ -175,12 +175,13 @@ class NetworkBackend:
 
         Executes a ping sweep of the subnet and then reads the arp cache to get each hosts metadata
         """
+
         if not default_route or not default_route.ip_addr:
             return []
 
         # get the subnet of the default routes IP
         subnet = ipaddress.IPv4Network(f"{default_route.ip_addr}/24", strict=False)
-
+        print(f"[@scan_subnet()] Scanning: {subnet} subnet")
         # loop through the subnet and put each host in a list
         target_ips = [str(ip) for ip in subnet.hosts() if str(ip) != default_route.ip_addr]
 
@@ -216,7 +217,7 @@ class NetworkBackend:
                         is_local=False
                     )
                 )
-        print(hosts)
+        print(f"\n[@scan_subnet()] {hosts.__len__()} hosts found")
         return hosts
 
 if __name__ == "__main__":

@@ -89,6 +89,9 @@ class MainWindow(QMainWindow):
         self.cable_overlay.drag_cursor_pos = global_pos
 
     def on_drag_released(self, src_widget: PortWidget, global_pos: QPoint):
+        """
+
+        """
         self.cable_overlay.drag_start_widget = None
         self.cable_overlay.drag_cursor_pos = None
 
@@ -115,6 +118,9 @@ class MainWindow(QMainWindow):
         self.cable_overlay.update()
 
     def disconnect_cable(self, cable: PatchCable):
+        """
+        Disconnects a cable from a connected source and dest jack
+        """
         self.relay_thread.stop_cable(cable)
 
         # Find the matching (src_widget, dst_widget, cable) tuple, remove it, and refresh both ports
@@ -175,6 +181,9 @@ class MainWindow(QMainWindow):
         return chassis_box
 
     def populate_local_rack(self, local_routers: list[RouterUnit]):
+        """
+        Loops through local interfaces and turns them into GUI routerunits.
+        """
         for router in local_routers:
             chassis_box = self.create_router_chassis(router)
             self.local_rack.addWidget(chassis_box)
@@ -201,9 +210,6 @@ class MainWindow(QMainWindow):
 
 
 def main():
-    # You need one (and only one) QApplication instance per application.
-    # Pass in sys.argv to allow command line arguments for your app.
-    # If you know you won't use command line arguments QApplication([]) works too.
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
     app.styleHints().setColorScheme(Qt.ColorScheme.Dark)
@@ -217,8 +223,6 @@ def main():
             color: #f3f4f6;
         }
     """)
-
-    # Create a Qt widget, which will be our window.
     window = MainWindow()
     window.populate_local_rack(window.routers)
     window.create_discovery_rack()

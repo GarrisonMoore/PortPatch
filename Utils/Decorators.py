@@ -7,6 +7,7 @@ def timer(function):
     """
     @functools.wraps(function)
     def wrapper(*args,**kwargs):
+        print(f"\n[@TIMER] '{function.__name__}()' Started.")
 
         start = time.perf_counter()
 
@@ -14,7 +15,7 @@ def timer(function):
             return function(*args,**kwargs)
         finally:
             elapsed = time.perf_counter() - start
-            print(f"'{function.__name__}()' Executed in: [{elapsed:.6f} seconds]")
+            print(f"[@TIMER] '{function.__name__}()' Executed in: [{elapsed:.6f} seconds]")
     return wrapper
 
 def counter(function):
