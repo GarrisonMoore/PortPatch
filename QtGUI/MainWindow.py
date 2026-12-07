@@ -1,5 +1,5 @@
 import sys
-from PySide6.QtGui import QCursor
+from PySide6.QtGui import QCursor, QPainter, QColor
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QFrame, QGridLayout, QScrollArea
@@ -18,8 +18,22 @@ LED_ACTIVE = "#00ff00"  # Bright green traffic LED
 LED_OFF = "#1a241a"  # Unlit dark LED
 CABLE_STANDBY = "#38bdf8"  # Cyan connected-but-disabled wire
 
+
 def truncate_text(text: str, max_len: int = 15) -> str:
     return text if len(text) <= max_len else text[:max_len - 3] + "..."
+
+class CRTScreenLabel(QLabel):
+    """
+    QLabel styled like a curved phosphor CRT monitor with subtle horizontal scanlines.
+    """
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        painter = QPainter(self)
+        painter.setPen(QColor(0, 0, 0, 55))
+        for y in range(2, self.height(), 3):
+            painter.drawLine(0, y, self.width(), y)
+
 
 # Subclass QMainWindow to customize your application's main window
 class MainWindow(QMainWindow):
@@ -45,7 +59,10 @@ class MainWindow(QMainWindow):
         self.local_rack.setAlignment(Qt.AlignmentFlag.AlignTop)
 
         self.local_rack_label = QLabel("Local NICs")
-        self.local_rack_label.setStyleSheet("font-weight: bold; font-size: 14px; padding: 5px;")
+        self.local_rack_label.setStyleSheet(
+            "font-weight: bold; font-size: 14px; padding: 6px; "
+            "background-color: black; border: 1px solid steelblue; border-radius: 4px;"
+        )
         self.local_rack_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.local_rack.addWidget(self.local_rack_label)
         self.main_layout.addLayout(self.local_rack)
@@ -55,7 +72,10 @@ class MainWindow(QMainWindow):
         self.remote_rack.setAlignment(Qt.AlignmentFlag.AlignTop)
 
         self.remote_rack_label = QLabel("Discovered LAN Hosts")
-        self.remote_rack_label.setStyleSheet("font-weight: bold; font-size: 14px; padding: 5px;")
+        self.remote_rack_label.setStyleSheet(
+            "font-weight: bold; font-size: 14px; padding: 6px; "
+            "background-color: black; border: 1px solid steelblue; border-radius: 4px;"
+        )
         self.remote_rack_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.remote_rack.addWidget(self.remote_rack_label)
         self.main_layout.addLayout(self.remote_rack)
@@ -127,10 +147,10 @@ class MainWindow(QMainWindow):
         print(f"[Drag Released] Over widget: {target}")
 
         if (
-            isinstance(target, PortWidget)
-            and not target.jack.interface.is_local
-            and target.jack.port
-            and target.jack.connected_cable is None
+                isinstance(target, PortWidget)
+                and not target.jack.interface.is_local
+                and target.jack.port
+                and target.jack.connected_cable is None
         ):
             cable = PatchCable(src_widget.jack, target.jack)
             self.cables.append((src_widget, target, cable))
@@ -139,13 +159,19 @@ class MainWindow(QMainWindow):
             src_widget.refresh_style()
             target.refresh_style()
             print(
-                f"[Wired] {src_widget.jack.interface.ip_addr}:{src_widget.jack.port} "
+                f"\n[Wired] {src_widget.jack.interface.ip_addr}:{src_widget.jack.port} "
                 f"-> {target.jack.interface.ip_addr}:{target.jack.port}"
             )
 
-        else:
-            raise Exception("Cable can only be connected to an active port on an interface in the discovery rack.\n"
-                            "Please configure a port on the discovery rack and connect your cable to it.")
+        elif not isinstance(target, PortWidget):
+            print("\n[Cable Dropped] Missed port — drag onto a port square on a Discovered LAN Host.")
+        elif target.jack.interface.is_local:
+            print(f"\n[Connection Rejected] {target.jack.jack_id} is local — connect to a Discovered LAN Host port.")
+        elif not target.jack.port:
+            print(
+                f"\n[Connection Rejected] {target.jack.jack_id} has no target port — right-click it to set a port first.")
+        elif target.jack.connected_cable is not None:
+            print(f"\n[Connection Rejected] {target.jack.jack_id} already has a cable connected.")
 
         self.cable_overlay.update()
 
@@ -167,7 +193,7 @@ class MainWindow(QMainWindow):
                 break
 
         self.cable_overlay.update()
-        print(f"[Unplugged] {cable.source_jack.jack_id} <-> {cable.dest_jack.jack_id}")
+        print(f"\n[Unplugged] {cable.source_jack.jack_id} <-> {cable.dest_jack.jack_id}")
 
     def create_router_chassis(self, router: RouterUnit) -> QFrame:
         """
@@ -180,23 +206,56 @@ class MainWindow(QMainWindow):
         # 1. Create the box widget
         chassis_box = QFrame()
         chassis_box.setFixedHeight(100)
+        chassis_box.setObjectName("ChassisBox")
+        # style the faceplate with a metallic gradient
         chassis_box.setStyleSheet("""
-                    QFrame {
-                        background-color: #262a32;
-                        border: 2px solid #5a626e;
-                        border-radius: 6px;
+                    QFrame#ChassisBox {
+                        background: qlineargradient(
+                            x1:0, y1:0, x2:0, y2:1,
+                            stop:0   rgb(58, 64, 74),
+                            stop:0.12 rgb(72, 79, 92),
+                            stop:0.5  rgb(42, 46, 54),
+                            stop:1   rgb(26, 29, 35)
+                        );
+                        border-top: 1px solid silver;
+                        border-left: 2px solid slategray;
+                        border-right: 2px solid slategray;
+                        border-bottom: 2px solid black;
+                        border-radius: 5px;
                     }
                 """)
 
+        is_up = router.interface.is_up
+        phosphor = "rgb(65, 255, 105)" if is_up else "rgb(217, 119, 6)"
+        glow_center = "rgb(14, 46, 22)" if is_up else "rgb(38, 22, 8)"
+        glow_mid = "rgb(7, 26, 12)" if is_up else "rgb(22, 13, 5)"
+
         # 2. Give the box a layout so it holds items inside it
         grid = QGridLayout(chassis_box)
-        label = QLabel(
-                f"{status}"
-                f"{iface.name}\n"
-                f"{iface.ip_addr}\n"
-                f"{mac_addr}\n"
-                f"{truncate_text(iface.mac_vendor)}"
-                )
+        label = CRTScreenLabel(
+            f"{status}"
+            f"{iface.name}\n"
+            f"{iface.ip_addr}\n"
+            f"{mac_addr}\n"
+            f"{truncate_text(iface.mac_vendor)}"
+        )
+        label.setStyleSheet(f"""
+                    QLabel {{
+                        background: qradialgradient(
+                            cx:0.5, cy:0.5, radius:0.85, fx:0.5, fy:0.5,
+                            stop:0   {glow_center},
+                            stop:0.7 {glow_mid},
+                            stop:1   rgb(3, 10, 5)
+                        );
+                        color: {phosphor};
+                        font-family: monospace;
+                        font-weight: bold;
+                        font-size: 11px;
+                        border: 2px solid black;
+                        border-radius: 8px;
+                        padding: 5px;
+                    }}
+                """)
 
         label.setFixedWidth(150)
         grid.addWidget(label, 0, 0, 2, 1)
@@ -242,7 +301,6 @@ class MainWindow(QMainWindow):
         self.cable_overlay.raise_()
 
 
-
 def main():
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
@@ -261,6 +319,25 @@ def main():
     window.populate_local_rack(window.routers)
     window.create_discovery_rack()
     window.fit_window_to_content()
+
+    status_bar = window.statusBar()
+    status_bar.setStyleSheet("""
+            QStatusBar {
+                background-color: darkslategrey;
+                color: white;
+                border-top: 1px solid dimgrey;
+                padding: 3px;
+            }
+            QStatusBar::item {
+                border: none;
+            }
+        """)
+
+    status_label = QLabel(
+        "Right-click a port to configure | Drag from a local port to a remote port | Middle-click to unplug"
+    )
+    status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    status_bar.addWidget(status_label, 1)
 
     # windows are hidden by default
     window.show()

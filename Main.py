@@ -1,5 +1,9 @@
 """
+PortPatch - By Garrison Moore
 
+A visual layer-4 TCP port-forwarding and reverse proxy patch bay
+
+Built with PySide6 and Python asyncio
 
 Resources & Libraries:
 - Python asyncio (TCP streams & event loop): https://docs.python.org/3.13/library/asyncio.html

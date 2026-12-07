@@ -30,7 +30,6 @@ class PortJack:
         self.port: str = ""
         self.allow_deny: str = "Allow"
         self.target_ips = []
-        self.protocol = None  # UDP or TCP
         # connection state
         self.connected_cable = None
 

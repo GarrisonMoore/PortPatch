@@ -105,13 +105,6 @@ class PortConfigWindow(QDialog):
             self.allow_deny_box.addItems(["Allow", "Deny"])
             self.allow_deny_box.setCurrentText(self.jack.allow_deny)
             layout.addRow(self.allow_deny_box)
-
-            # Protocol Selection
-            self.protocol_box = QComboBox()
-            self.protocol_box.addItems(["TCP", "UDP", "ANY"])
-            if jack.protocol in ["TCP", "UDP", "ANY"]:
-                self.protocol_box.setCurrentText(jack.protocol)
-            layout.addRow(self.protocol_box)
         else:
             # if portjack is on a remote interface only allow configuring port, default target ip to the interface IP
             self.target_ip = QLabel(f"{jack.interface.ip_addr}")
@@ -170,7 +163,6 @@ class PortConfigWindow(QDialog):
         if self.jack.interface.is_local:
             self.add_whitelist_entry()
             self.jack.enabled = self.enabled_cb.isChecked()
-            self.jack.protocol = self.protocol_box.currentText()
             self.jack.port = self.port_entry.text().strip()
             self.jack.allow_deny = self.allow_deny_box.currentText()
             self.jack.target_ips = [self.whitelist.item(i).text() for i in range(self.whitelist.count())]
@@ -178,7 +170,6 @@ class PortConfigWindow(QDialog):
 
             print(f"{self.jack.jack_id} config saved:\n"
                 f"[{onoff_str}]\n"
-                f"[Protocol: {self.jack.protocol}]\n"
                 f"[Port: {self.jack.port}]")
             if not self.jack.target_ips:
                 empty_list_str = "None"
