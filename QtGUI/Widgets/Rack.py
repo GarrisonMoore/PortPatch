@@ -1,7 +1,7 @@
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QFrame, QVBoxLayout
 from Networking.Objects import RouterUnit
-from QtGUI.CRTScreenLabel import CRTScreenLabel
+from QtGUI.Widgets.CRTScreenLabel import CRTScreenLabel
 from QtGUI.Widgets.SwitchChassis import SwitchChassis
 
 class Rack(QFrame):

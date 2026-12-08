@@ -2,7 +2,7 @@ import math
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QFrame, QGridLayout
 from Networking.Objects import RouterUnit
-from QtGUI.CRTScreenLabel import CRTScreenLabel
+from QtGUI.Widgets.CRTScreenLabel import CRTScreenLabel
 from QtGUI.Colors import ACCENT_LAN
 from QtGUI.Port.PortConfigWindow import PortWidget
 from Utils.Tools import truncate_text
