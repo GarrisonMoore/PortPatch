@@ -3,6 +3,8 @@ Simulates a hanging physical cable using Verlet integration (Position-based part
 
 """
 import math
+import time
+
 from PySide6.QtWidgets import QWidget, QApplication
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, Qt
 from PySide6.QtCore import QPoint, QPointF, QEvent, QTimer
@@ -153,6 +155,8 @@ class CableOverlay(QWidget):
         return super().eventFilter(watched, event)
 
     def _tick_physics(self):
+        now = time.monotonic()
+
         if not self.cables and not self.drag_start_widget:
             if self._ropes or self._drag_rope:
                 self._ropes.clear()
@@ -175,6 +179,15 @@ class CableOverlay(QWidget):
                 self._ropes[cid] = RopeSimulation(p1, p2)
             self._ropes[cid].step(p1, p2, self.hover_pos)
 
+            recent_io = (now - cable.last_traffic_time) < 0.88
+            blink_on = recent_io and (int(now * 20) % 2 == 0)
+
+            if src_widget.activity_lit != blink_on:
+                src_widget.activity_lit = blink_on
+                dst_widget.activity_lit = blink_on
+                src_widget.update()
+                dst_widget.update()
+
         # Step live drag cable
         if self.drag_start_widget and self.drag_cursor_pos:
             p1 = QPointF(self.drag_start_widget.mapTo(self.parentWidget(), self.drag_start_widget.rect().center()))
@@ -188,10 +201,41 @@ class CableOverlay(QWidget):
         self.update()
 
     def _stroke_path(self, painter: QPainter, path: QPainterPath, color: QColor):
-        painter.setPen(QPen(QColor("#0d0e11"), 5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        painter.setPen(QPen(QColor("#0d0e11"), 15, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
         painter.drawPath(path)
-        painter.setPen(QPen(color, 3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        painter.setPen(QPen(color, 13, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
         painter.drawPath(path)
+
+    def _draw_rj45_plug(self, painter: QPainter, tip: QPointF, toward_cable: QPointF, boot_color: QColor):
+        dx = toward_cable.x() - tip.x()
+        dy = toward_cable.y() - tip.y()
+        angle_deg = math.degrees(math.atan2(dy, dx)) if (dx or dy) else 0.0
+
+        painter.save()
+        painter.translate(tip)
+        painter.rotate(angle_deg)
+
+        # 1. Clear polycarbonate RJ45 plug head seated into the jack
+        painter.setPen(QPen(QColor("#0d0e11"), 1.5))
+        painter.setBrush(QColor(210, 225, 240, 210))
+        painter.drawRoundedRect(-6, -8, 16, 16, 2, 2)
+
+        # 2. Gold contact pins inside the clear plug nose
+        painter.setPen(QPen(QColor("#d4af37"), 1.2))
+        for y_off in (-5, -2.5, 0, 2.5, 5):
+            painter.drawLine(-5, y_off, 1, y_off)
+
+        # 3. Snagless strain-relief boot matching the cable color
+        painter.setPen(QPen(QColor("#0d0e11"), 1.5))
+        painter.setBrush(boot_color)
+        painter.drawRoundedRect(8, -9, 13, 18, 3, 3)
+
+        # Ribbed flex grooves on the boot
+        painter.setPen(QPen(QColor("#0d0e11"), 1.2))
+        painter.drawLine(13, -7, 13, 7)
+        painter.drawLine(17, -7, 17, 7)
+
+        painter.restore()
 
     def paintEvent(self, event):
         if not self._ropes and self._drag_rope is None:
@@ -203,8 +247,13 @@ class CableOverlay(QWidget):
         for _, _, cable in self.cables:
             rope = self._ropes.get(id(cable))
             if rope is not None:
-                color = QColor(LED_ACTIVE if cable.source_jack.enabled else CABLE_STANDBY)
+                color = QColor(ACCENT_WAN)
                 self._stroke_path(painter, rope.build_smooth_path(), color)
+                self._draw_rj45_plug(painter, rope.nodes[0], rope.nodes[1], color)
+                self._draw_rj45_plug(painter, rope.nodes[-1], rope.nodes[-2], color)
 
         if self._drag_rope is not None:
+            drag_color = QColor(ACCENT_WAN)
             self._stroke_path(painter, self._drag_rope.build_smooth_path(), QColor(ACCENT_WAN))
+            self._draw_rj45_plug(painter, self._drag_rope.nodes[0], self._drag_rope.nodes[1], drag_color)
+            self._draw_rj45_plug(painter, self._drag_rope.nodes[-1], self._drag_rope.nodes[-2], drag_color)

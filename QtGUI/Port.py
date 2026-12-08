@@ -1,3 +1,4 @@
+from PySide6.QtGui import QColor, QPainter, QLinearGradient
 from PySide6.QtWidgets import QFrame, QDialog, QLineEdit, QLabel, QCheckBox, QComboBox, QFormLayout, QListWidget, QPushButton
 from PySide6.QtCore import Qt, Signal
 from Networking.Objects import PortJack
@@ -5,6 +6,7 @@ from Networking.Objects import PortJack
 ACCENT_WAN = "#d97706"  # Amber / orange WAN stripe
 ACCENT_LAN = "#f3f4f6"  # Crisp off-white LAN stripe
 LED_ACTIVE = "#00ff00"  # Bright green traffic LED
+LED_ACTIVITY = "#fbbf24"  # Amber packet-activity LED
 CABLE_STANDBY = "#38bdf8"  # Cyan connected-but-disabled wire
 
 class PortWidget(QFrame):
@@ -18,9 +20,10 @@ class PortWidget(QFrame):
         self.default_accent = accent_color
         self.is_selected = False
         self.dragging = False
-        self.setFixedSize(25, 25)
+        self.is_hovered = False
+        self.activity_lit = False
+        self.setFixedSize(35, 35)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setStyleSheet(f"background-color: #0d0e11; border: 2px solid {accent_color}; border-radius: 3px;")
         self.refresh_style()
 
     def __repr__(self) -> str:
@@ -32,18 +35,73 @@ class PortWidget(QFrame):
         id_part = f" ({jack_id})" if jack_id else ""
         return f"<PortWidget {iface_label}{port_part}{id_part}>"
 
+    def enterEvent(self, event):
+        self.is_hovered = True
+        self.update()
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self.is_hovered = False
+        self.update()
+        super().leaveEvent(event)
+
     def refresh_style(self):
+        port_info = f":{self.jack.port}" if self.jack.port else " (unconfigured)"
+        self.setToolTip(f"{self.jack.jack_id}{port_info}")
+        self.update()
+
+    def _link_led_color(self) -> QColor:
         if self.is_selected:
-            border = ACCENT_WAN  # Amber: actively dragging
-        elif self.jack.connected_cable is not None:
-            border = LED_ACTIVE if self.jack.enabled else CABLE_STANDBY  # Green/Cyan: wired
-        elif self.jack.interface.is_local and self.jack.enabled:
-            border = LED_ACTIVE  # Green: local rule enabled
-        elif not self.jack.interface.is_local and self.jack.port:
-            border = "#a855f7"  # Purple: remote port configured & ready
+            return QColor(ACCENT_WAN)
+        if self.jack.connected_cable is not None:
+            return QColor(LED_ACTIVE if self.jack.enabled else CABLE_STANDBY)
+        if self.jack.interface.is_local and self.jack.enabled:
+            return QColor(LED_ACTIVE)
+        if not self.jack.interface.is_local and self.jack.port:
+            return QColor("#a855f7")
+        return QColor("#22262e")
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
+        w, h = self.width(), self.height()
+
+        # 1. Metallic shielded outer shell
+        grad = QLinearGradient(0, 0, 0, h)
+        if self.is_hovered:
+            grad.setColorAt(0.0, QColor("#cbd5e1"))
+            grad.setColorAt(1.0, QColor("#64748b"))
         else:
-            border = self.default_accent  # White: unconfigured
-        self.setStyleSheet(f"background-color: #0d0e11; border: 2px solid {border}; border-radius: 3px;")
+            grad.setColorAt(0.0, QColor("#94a3b8"))
+            grad.setColorAt(0.5, QColor("#475569"))
+            grad.setColorAt(1.0, QColor("#1e293b"))
+        painter.fillRect(0, 0, w, h, grad)
+
+        # Beveled metallic edge highlights
+        painter.setPen(QColor("#e2e8f0" if self.is_hovered else "#cbd5e1"))
+        painter.drawLine(0, 0, w - 1, 0)
+        painter.drawLine(0, 0, 0, h - 1)
+        painter.setPen(QColor("#0f172a"))
+        painter.drawLine(0, h - 1, w - 1, h - 1)
+        painter.drawLine(w - 1, 0, w - 1, h - 1)
+
+        # 2. Recessed RJ45 black cavity + top latch cutout (lowered for LED clearance)
+        painter.fillRect(5, 12, w - 10, h - 16, QColor("#090b0e"))
+        painter.fillRect(11, 8, w - 22, 5, QColor("#090b0e"))
+
+        # 3. Gold RJ45 contact pins along bottom of cavity
+        painter.setPen(QColor("#d4af37"))
+        for x in range(8, w - 8, 2):
+            painter.drawLine(x, h - 7, x, h - 5)
+
+        # 4. Top-left Link/Status LED (7x4 with dark bezel)
+        painter.fillRect(3, 2, 9, 6, QColor("#090b0e"))
+        painter.fillRect(4, 3, 7, 4, self._link_led_color())
+
+        # 5. Top-right Activity LED (7x4 with dark bezel)
+        act_color = QColor(LED_ACTIVITY) if self.activity_lit else QColor("#22262e")
+        painter.fillRect(w - 12, 2, 9, 6, QColor("#090b0e"))
+        painter.fillRect(w - 11, 3, 7, 4, act_color)
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
@@ -182,8 +240,5 @@ class PortConfigWindow(QDialog):
             print(f"{self.jack.jack_id} config saved:\n"
                   f"[Port: {self.jack.port}]\n")
         self.accept()
-
-
-
 
         print(f"{self.jack.jack_id} config saved.")

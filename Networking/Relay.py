@@ -3,6 +3,7 @@ Builds a layer 4 TCP reverse proxy using asyncio streams and ipaddress module
 """
 import asyncio
 import ipaddress
+import time
 from Networking.Objects import PortJack
 
 # https://docs.python.org/3.13/library/asyncio.html
@@ -19,6 +20,7 @@ class PatchCable:
         self.dest_jack = dest_jack
         self.active = False
         self._server = None
+        self.last_traffic_time = 0.0
 
         self.source_jack.connected_cable = self
         self.dest_jack.connected_cable = self
@@ -44,10 +46,18 @@ class PatchCable:
         """
         try:
             while data := await reader.read(4096):
+                self.last_traffic_time = time.monotonic()
                 writer.write(data)
                 await writer.drain()
+        except (ConnectionResetError, BrokenPipeError, asyncio.CancelledError, OSError) as e:
+            print(e)
         finally:
-            writer.close()
+            if not writer.is_closing():
+                writer.close()
+                try:
+                    await writer.wait_closed()
+                except OSError as e:
+                    print(e)
 
     async def handle_client(self, local_reader, local_writer):
         """
