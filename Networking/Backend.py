@@ -22,6 +22,8 @@ class NetworkBackend:
     def __init__(self, dry_run: bool = True):
         self.dry_run = dry_run
         self.interfaces: list[NetworkInterface] | None = None
+        self._cache_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "oui_cache.json")
+        self.oui_cache: dict[str, str] = self.load_oui_cache()
 
     def get_all_interfaces(self) -> list[NetworkInterface]:
         """
@@ -92,7 +94,7 @@ class NetworkBackend:
 
         # check the OUI cache before making an API call
         # this also creates a new OUI cache if one doesn't exist
-        oui_cache = self.load_oui_cache()
+        oui_cache = self.oui_cache
 
         mac_oui = mac_addr[0:8]
 
@@ -104,9 +106,9 @@ class NetworkBackend:
             return oui_cache[mac_oui]
 
         elif second_char in laa_chars:
-            oui_cache[mac_oui] = "LAA"
+            oui_cache[mac_oui] = "Locally Administered"
             self.save_oui_cache(oui_cache)
-            return "LAA"
+            return "Locally Administered"
 
         try:
             url = f"https://api.macvendors.com/{mac_oui}"
@@ -136,16 +138,16 @@ class NetworkBackend:
         """
         Saves the OUI cache dict to a file as JSON
         """
-        with open("oui_cache.json", "w") as f:
+        with open(self._cache_path, "w") as f:
             json.dump(oui_cache, f, indent=2)
 
     def load_oui_cache(self) -> dict[str, str]:
         """
         Loads the JSON OUI cache dict from a file
         """
-        if os.path.exists("oui_cache.json"):
+        if os.path.exists(self._cache_path):
             try:
-                with open("oui_cache.json", "r") as f:
+                with open(self._cache_path, "r") as f:
                     return json.load(f)
             except json.JSONDecodeError:
                 return {}
