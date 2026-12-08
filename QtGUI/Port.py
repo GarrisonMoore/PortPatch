@@ -54,11 +54,10 @@ class PortWidget(QFrame):
         if self.is_selected:
             return QColor(ACCENT_WAN)
         if self.jack.connected_cable is not None:
-            return QColor(LED_ACTIVE if self.jack.enabled else CABLE_STANDBY)
-        if self.jack.interface.is_local and self.jack.enabled:
-            return QColor(LED_ACTIVE)
-        if not self.jack.interface.is_local and self.jack.port:
-            return QColor("#a855f7")
+            is_enabled = self.jack.connected_cable.source_jack.enabled
+            return QColor(LED_ACTIVE if is_enabled else CABLE_STANDBY)
+        if self.jack.port and (not self.jack.interface.is_local or self.jack.enabled):
+            return QColor(ACCENT_WAN)
         return QColor("#22262e")
 
     def paintEvent(self, event):
