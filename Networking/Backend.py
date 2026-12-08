@@ -200,7 +200,20 @@ class NetworkBackend:
             ip = next((p for p in parts if p.count(".") == 3), None)
             mac = next((p.replace("-", ":").lower() for p in parts if p.count(":") == 5 or p.count("-") == 5), None)
 
-            if ip and mac and mac != "ff:ff:ff:ff:ff:ff" and ip not in local_ips:
+            if not ip or not mac or mac == "ff:ff:ff:ff:ff:ff" or mac.startswith("01:00:5e"):
+                continue
+
+            try:
+                ip_obj = ipaddress.ip_address(ip)
+            except ValueError:
+                continue
+
+            if (
+                ip not in local_ips
+                and not ip_obj.is_multicast
+                and not ip_obj.is_link_local
+                and not ip_obj.is_loopback
+            ):
                 try:
                     name = socket.gethostbyaddr(ip)[0]
                 except OSError:
@@ -217,6 +230,7 @@ class NetworkBackend:
                         is_local=False
                     )
                 )
+
         print(f"\n[@scan_subnet()] {hosts.__len__()} hosts found")
         return hosts
 
