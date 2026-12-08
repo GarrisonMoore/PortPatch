@@ -17,7 +17,7 @@ Resources & Libraries:
 - IEEE 802 MAC Address Format (U/L Locally Administered Address bit): https://standards.ieee.org/
 - Verlet Integration (rope/cloth particle physics): https://en.wikipedia.org/wiki/Verlet_integration
 """
-from QtGUI.MainWindow import main
+from QtGUI.Widgets.MainWindow import main 
 
 if __name__ == "__main__":
     main()

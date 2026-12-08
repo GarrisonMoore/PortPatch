@@ -1,6 +1,5 @@
 """
 Simulates a hanging physical cable using Verlet integration (Position-based particle physics)
-
 """
 import math
 import time
@@ -8,11 +7,8 @@ import time
 from PySide6.QtWidgets import QWidget, QApplication
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, Qt
 from PySide6.QtCore import QPoint, QPointF, QEvent, QTimer
-from QtGUI.Port import PortWidget
-
-LED_ACTIVE = "#00ff00"  # Bright green traffic LED
-ACCENT_WAN = "#d97706"  # Amber / orange WAN stripe
-CABLE_STANDBY = "#38bdf8"  # Cyan connected-but-disabled wire
+from QtGUI.Port.PortConfigWindow import PortWidget
+from QtGUI.Colors import ACCENT_WAN
 
 #
 NUM_NODES = 22
