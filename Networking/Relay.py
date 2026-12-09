@@ -8,6 +8,8 @@ from Networking.Objects import PortJack
 
 # https://docs.python.org/3.13/library/asyncio.html
 
+HTTP_METHODS = (b"GET ", b"POST ", b"PUT ", b"DELETE ", b"HEAD ", b"OPTIONS ", b"PATCH ")
+
 class PatchCable:
     """
     Represents a physical connection between two PortJacks.
@@ -22,8 +24,19 @@ class PatchCable:
         self._server = None
         self.last_traffic_time = 0.0
 
+        self._writers: set[asyncio.StreamWriter] = set()
+
         self.source_jack.connected_cable = self
         self.dest_jack.connected_cable = self
+
+    def _log_http_line(self, direction: str, data: bytes):
+        """
+        Peeks at relayed TCP payload bytes and prints the first line if it looks
+        like an HTTP request or response.
+        """
+        if data.startswith(HTTP_METHODS) or data.startswith(b"HTTP/"):
+            first_line = data.split(b"\r\n", 1)[0].decode("utf-8", errors="replace")
+            print(f"[{self.source_jack.jack_id} {direction}] {first_line}")
 
     def is_client_allowed(self, client_ip: str) -> bool:
         """
@@ -40,13 +53,16 @@ class PatchCable:
         else:
             return not matched
 
-    async def pipe(self, reader, writer):
+    async def pipe(self, reader, writer, direction: str):
         """
         Pipes data from source to destination
         """
         try:
             while data := await reader.read(4096):
+                if not data:
+                    break
                 self.last_traffic_time = time.monotonic()
+                self._log_http_line(direction, data)
                 writer.write(data)
                 await writer.drain()
         except (ConnectionResetError, BrokenPipeError, asyncio.CancelledError, OSError) as e:
@@ -72,17 +88,28 @@ class PatchCable:
             return
 
         # try to initiate 2 way stream
+        remote_writer = None
+        self._writers.add(local_writer)
         try:
             # outbound connection
             remote_reader, remote_writer = await(
                 asyncio.open_connection(self.dest_jack.interface.ip_addr,
-                                        int(self.dest_jack.port))
+                    int(self.dest_jack.port)
+                )
             )
+            self._writers.add(remote_writer)
             # await bidirectional forwarding
-            await(asyncio.gather(self.pipe(local_reader, remote_writer),
-                                 self.pipe(remote_reader, local_writer)))
+            await asyncio.gather(
+                self.pipe(local_reader, remote_writer, "->"),
+                self.pipe(remote_reader, local_writer, "<-")
+            )
         except ConnectionRefusedError as e:
+            local_writer.close()
             return f"{e}"
+        finally:
+            self._writers.discard(local_writer)
+            if remote_writer is not None:
+                self._writers.discard(remote_writer)
 
     async def start_relay(self):
         """
@@ -106,8 +133,8 @@ class PatchCable:
         self.active = False
         if self._server is not None:
             self._server.close()
+            for w in list(self._writers):
+                if not w.is_closing():
+                    w.close()
             await self._server.wait_closed()
             self._server = None
-
-        self.source_jack.connected_cable = None
-        self.dest_jack.connected_cable = None

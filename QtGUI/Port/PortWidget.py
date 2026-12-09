@@ -145,8 +145,8 @@ class PortWidget(QFrame):
                 if self.jack.connected_cable is not None:
                     self.config_changed.emit(self)
 
-        elif event.button() == Qt.MouseButton.MiddleButton and self.jack.connected_cable is not None:
-            self.unplug_requested.emit(self.jack.connected_cable)
+        elif event.button() == Qt.MouseButton.MiddleButton:
+            self.unplug_requested.emit(self)
             print(f"{self.jack.jack_id} cable disconnected.")
 
         super().mousePressEvent(event)

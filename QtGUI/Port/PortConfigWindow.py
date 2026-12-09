@@ -78,8 +78,6 @@ class PortConfigWindow(QDialog):
         """
         Saves the current configuration to the Jack instance.
         """
-        onoff_str = "ENABLED" if self.jack.enabled else "DISABLED"
-
         if self.jack.interface.is_local:
             self.add_whitelist_entry()
             self.jack.enabled = self.enabled_cb.isChecked()
@@ -87,9 +85,10 @@ class PortConfigWindow(QDialog):
             self.jack.allow_deny = self.allow_deny_box.currentText()
             self.jack.target_ips = [self.whitelist.item(i).text() for i in range(self.whitelist.count())]
 
+            onoff_str = "ENABLED" if self.jack.enabled else "DISABLED"
 
             print(f"{self.jack.jack_id} config saved:\n"
-                f"[{onoff_str}]\n"
+                  f"[{onoff_str}]\n"
                 f"[Port: {self.jack.port}]")
             if not self.jack.target_ips:
                 empty_list_str = "None"

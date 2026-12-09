@@ -51,7 +51,7 @@ class MainWindow(QMainWindow):
             rack.drag_moved.connect(self.patch_bay.on_drag_moved)
             rack.drag_released.connect(self.patch_bay.on_drag_released)
             rack.config_changed.connect(self.patch_bay.on_config_changed)
-            rack.unplug_requested.connect(self.patch_bay.disconnect_cable)
+            rack.unplug_requested.connect(self.patch_bay.disconnect_port)
 
         # Scroll bar
         scroll_area = QScrollArea()

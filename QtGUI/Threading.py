@@ -46,7 +46,33 @@ class AsyncRelayThread(QThread):
         """
         Safely schedule start_relay() on the event loop
         """
-        asyncio.run_coroutine_threadsafe(cable.start_relay(), self.loop)
+        future = asyncio.run_coroutine_threadsafe(cable.start_relay(), self.loop)
+
+        def _on_done(fut):
+            exc = fut.exception()
+            if exc is not None:
+                print(f"\n[Relay Error] {cable.source_jack.jack_id}: {exc}")
+
+        future.add_done_callback(_on_done)
+
+    def restart_cable(self, cable: PatchCable):
+        """
+        Stops and restarts an active cable relay cleanly in sequence.
+        """
+        async def _restart():
+            await cable.stop_relay()
+            await cable.start_relay()
+
+        future = asyncio.run_coroutine_threadsafe(_restart(), self.loop)
+
+        def _on_done(fut):
+            if fut.cancelled():
+                return
+            exc = fut.exception()
+            if exc is not None:
+                print(f"\n[Relay Error] {cable.source_jack.jack_id}: {exc}")
+
+        future.add_done_callback(_on_done)
 
     def stop_cable(self, cable: PatchCable):
         """
