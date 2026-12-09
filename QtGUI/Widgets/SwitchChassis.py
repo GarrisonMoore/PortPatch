@@ -4,7 +4,7 @@ from PySide6.QtWidgets import QFrame, QGridLayout
 from Networking.Objects import RouterUnit
 from QtGUI.Widgets.CRTScreenLabel import CRTScreenLabel
 from QtGUI.Colors import ACCENT_LAN
-from QtGUI.Port.PortConfigWindow import PortWidget
+from QtGUI.Port.PortWidget import PortWidget
 from Utils.Tools import truncate_text
 
 class SwitchChassis(QFrame):

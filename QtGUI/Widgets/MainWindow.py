@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, QPoint, QEvent, QTimer
 from QtGUI.Cable import CableOverlay
-from QtGUI.Port.PortConfigWindow import PortWidget
+from QtGUI.Port.PortWidget import PortWidget
 from QtGUI.Threading import AsyncRelayThread, ScanWorker
 from Networking.Backend import RouterUnit, NetworkBackend, NetworkInterface
 from Networking.Relay import PatchCable

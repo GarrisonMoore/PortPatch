@@ -7,7 +7,7 @@ import time
 from PySide6.QtWidgets import QWidget, QApplication
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, Qt
 from PySide6.QtCore import QPoint, QPointF, QEvent, QTimer
-from QtGUI.Port.PortConfigWindow import PortWidget
+from QtGUI.Port.PortWidget import PortWidget
 from QtGUI.Colors import ACCENT_WAN
 
 #
