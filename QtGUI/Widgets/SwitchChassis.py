@@ -12,6 +12,8 @@ class SwitchChassis(QFrame):
     drag_started = Signal(object)
     drag_moved = Signal(object)
     drag_released = Signal(object, object)
+    config_changed = Signal(object)
+    unplug_requested = Signal(object)
 
     def __init__(self, router: RouterUnit):
         super().__init__()
@@ -83,6 +85,8 @@ class SwitchChassis(QFrame):
             port_w.drag_started.connect(self.drag_started.emit)
             port_w.drag_moved.connect(self.drag_moved.emit)
             port_w.drag_released.connect(self.drag_released.emit)
+            port_w.config_changed.connect(self.config_changed.emit)
+            port_w.unplug_requested.connect(self.unplug_requested.emit)
             grid.addWidget(port_w, row, col + 1)
 
         grid.setColumnStretch(columns + 1, 1)

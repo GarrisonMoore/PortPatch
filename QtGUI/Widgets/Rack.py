@@ -8,6 +8,8 @@ class Rack(QFrame):
     drag_started = Signal(object)
     drag_moved = Signal(object)
     drag_released = Signal(object, object)
+    config_changed = Signal(object)
+    unplug_requested = Signal(object)
 
     def __init__(self, title: str):
         super().__init__()
@@ -68,6 +70,8 @@ class Rack(QFrame):
         chassis.drag_started.connect(self.drag_started.emit)
         chassis.drag_moved.connect(self.drag_moved.emit)
         chassis.drag_released.connect(self.drag_released.emit)
+        chassis.config_changed.connect(self.config_changed.emit)
+        chassis.unplug_requested.connect(self.unplug_requested.emit)
         self.rack_layout.addWidget(chassis)
 
     def populate_rack(self, hosts: list[RouterUnit]):

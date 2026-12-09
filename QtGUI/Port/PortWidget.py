@@ -9,6 +9,8 @@ class PortWidget(QFrame):
     drag_started = Signal(object)
     drag_moved = Signal(object)
     drag_released = Signal(object, object)
+    config_changed = Signal(object)
+    unplug_requested = Signal(object)
 
     def __init__(self, jack: PortJack, accent_color: str = ACCENT_LAN):
         super().__init__()
@@ -116,10 +118,10 @@ class PortWidget(QFrame):
             if dialog.exec():
                 self.refresh_style()
                 if self.jack.connected_cable is not None:
-                    self.window().cable_overlay.update()
+                    self.config_changed.emit(self)
 
         elif event.button() == Qt.MouseButton.MiddleButton and self.jack.connected_cable is not None:
-            self.window().disconnect_cable(self.jack.connected_cable)
+            self.unplug_requested.emit(self.jack.connected_cable)
             print(f"{self.jack.jack_id} cable disconnected.")
 
         super().mousePressEvent(event)
