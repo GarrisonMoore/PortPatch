@@ -1,5 +1,11 @@
 """
 Simulates a hanging physical cable using Verlet integration (Position-based particle physics)
+
+Calculates velocity by comparing previous position to current position,
+Infers the next position based on current position and velocity
+
+
+Google Gemini did the math for this. I would outsource this kind of thing to another person in the future.
 """
 import math
 from PySide6.QtGui import QPainterPath
@@ -27,6 +33,9 @@ class RopeSimulation:
         self.reset(p1, p2)
 
     def reset(self, p1: QPointF, p2: QPointF):
+        """
+        Places all nodes along a parabolic arc between p1 and p2 with zero initial velocity
+        """
         dist = math.hypot(p2.x() - p1.x(), p2.y() - p1.y())
         total_len = max(60.0, dist * SLACK_FACTOR)
         self.segment_len = total_len / (NUM_NODES - 1)
@@ -45,12 +54,17 @@ class RopeSimulation:
             self.old_nodes.append(QPointF(pt))
 
     def step(self, p1: QPointF, p2: QPointF, hover_pos: QPoint | None):
+        """
+        Advances the rope simulation by 1 frame
+        1. Integrates inertia, gravity, and cursor repulsion on interior nodes
+        2. Pins endpoints to p1 / p2 and relaxes inter-node distances iteratively
+        """
         # Update segment length smoothly if window resizes
         dist = math.hypot(p2.x() - p1.x(), p2.y() - p1.y())
         target_seg = max(60.0, dist * SLACK_FACTOR) / (NUM_NODES - 1)
         self.segment_len += (target_seg - self.segment_len) * 0.15
 
-        # 1. Verlet integration + gravity + cursor repulsion on interior nodes
+        # Verlet integration + gravity + cursor repulsion on interior nodes
         for i in range(1, NUM_NODES - 1):
             curr = self.nodes[i]
             old = self.old_nodes[i]
@@ -73,7 +87,7 @@ class RopeSimulation:
             self.old_nodes[i] = QPointF(curr)
             self.nodes[i] = QPointF(nx, ny)
 
-        # 2. Enforce fixed endpoints and distance constraints
+        # Enforce fixed endpoints and distance constraints
         for _ in range(CONSTRAINT_ITERS):
             self.nodes[0] = QPointF(p1)
             self.nodes[-1] = QPointF(p2)
@@ -97,6 +111,10 @@ class RopeSimulation:
                     self.nodes[i + 1] = QPointF(b.x() + offset_x, b.y() + offset_y)
 
     def build_smooth_path(self) -> QPainterPath:
+        """
+        Converts the discrete particle chain into a smooth QPainterPath
+        by chaining quadratic bezier curves through the midpoints between nodes
+        """
         path = QPainterPath()
         path.moveTo(self.nodes[0])
         for i in range(1, NUM_NODES - 1):
