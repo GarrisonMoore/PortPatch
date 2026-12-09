@@ -39,7 +39,7 @@ class MainWindow(QMainWindow):
         self.patch_bay = PatchBay(self.container, self.relay_thread)
 
         # Local Rack
-        self.local_rack = Rack("Local NICs")
+        self.local_rack = Rack("Local Hosts")
         self.main_layout.addWidget(self.local_rack)
 
         # Discovered Rack
@@ -87,13 +87,13 @@ class MainWindow(QMainWindow):
         if not default_routes:
             return
 
-        self.remote_rack.set_title("Discovered LAN Hosts (Scanning...)")
+        self.remote_rack.set_title("(Scanning for hosts...)")
         self.scan_worker = ScanWorker(self.backend, default_routes[0])
         self.scan_worker.finished.connect(self.on_scan_finished)
         self.scan_worker.start()
 
     def on_scan_finished(self, discovered_ifaces: list[NetworkInterface]):
-        self.remote_rack.set_title(f"Discovered LAN Hosts ({len(discovered_ifaces)})")
+        self.remote_rack.set_title(f"Discovered Hosts ({len(discovered_ifaces)})")
         remote_routers = [
             RouterUnit(iface, ports_per_unit)
             for iface in discovered_ifaces
