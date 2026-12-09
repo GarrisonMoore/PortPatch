@@ -1,4 +1,7 @@
+import ipaddress
 import sys
+from ipaddress import ip_address
+
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QHBoxLayout,
     QLabel, QScrollArea
@@ -75,7 +78,7 @@ class MainWindow(QMainWindow):
         if screen is not None:
             avail = screen.availableGeometry()
             target_w = min(target_w, int(avail.width() * 0.9))
-            target_h = min(target_h, int(avail.height() * 0.9))
+            target_h = min(target_h, int(avail.height() * 0.6))
 
         self.resize(target_w, target_h)
 
@@ -87,7 +90,12 @@ class MainWindow(QMainWindow):
         if not default_routes:
             return
 
-        self.remote_rack.set_title("(Scanning for hosts...)")
+        iface = default_routes[0]
+        mask = getattr(iface, "netmask", "255.255.255.0") or "255.255.255.0"
+        subnet = ipaddress.IPv4Network(f"{iface.ip_addr}/{mask}", strict=False)
+
+
+        self.remote_rack.set_title(f"(Scanning {subnet}...)")
         self.scan_worker = ScanWorker(self.backend, default_routes[0])
         self.scan_worker.finished.connect(self.on_scan_finished)
         self.scan_worker.start()
@@ -143,6 +151,7 @@ def main():
 
     # windows are hidden by default
     window.show()
+    window.fit_window_to_content()
 
     app.exec()
     window.relay_thread.loop.call_soon_threadsafe(window.relay_thread.loop.stop)
