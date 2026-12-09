@@ -10,7 +10,6 @@ class NetworkInterface:
         self.mac_vendor = mac_vendor
         self.is_up = is_up
         self.is_local = is_local
-        self.connected_port = None
 
     def __str__(self) -> str:
         status = "UP" if self.is_up == True else "DOWN"

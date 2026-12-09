@@ -12,7 +12,6 @@ from Networking.Objects import NetworkInterface, PortJack, RouterUnit
 from Utils import Decorators
 
 timer = Decorators.timer
-verbose = Decorators.verbose_mode
 os_name = platform.system()
 
 class NetworkBackend:
@@ -40,6 +39,7 @@ class NetworkBackend:
                 continue
 
             mac_addr = None
+            mac_vendor = "Unknown Vendor"
             ip_addr = None
 
             for addr in addr_list:

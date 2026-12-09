@@ -6,9 +6,11 @@ from QtGUI.Cable.Cable import CableOverlay
 from QtGUI.Port.PortWidget import PortWidget
 from QtGUI.Threading import AsyncRelayThread
 
-
-class PatchBay(QObject):
-
+class CableManager(QObject):
+    """
+    Manages patch cable connections, drag and drop port validation,
+    overlay geometry synchronization, and starting/ stopping async relays
+    """
     def __init__(self, container: QWidget, relay_thread: AsyncRelayThread):
         super().__init__()
         self.container = container
@@ -28,6 +30,9 @@ class PatchBay(QObject):
         return super().eventFilter(watched, event)
 
     def on_config_changed(self, port_widget: PortWidget):
+        """
+        Update the cable overlay on port config change
+        """
         if port_widget.jack.connected_cable is not None:
             self.cable_overlay.update()
 

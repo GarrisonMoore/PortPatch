@@ -5,6 +5,9 @@ from QtGUI.Widgets.CRTScreenLabel import CRTScreenLabel
 from QtGUI.Widgets.SwitchChassis import SwitchChassis
 
 class Rack(QFrame):
+    """
+    Represents a 19 inch switch rack
+    """
     drag_started = Signal(object)
     drag_moved = Signal(object)
     drag_released = Signal(object, object)
@@ -67,6 +70,9 @@ class Rack(QFrame):
         self.header.setText(title)
 
     def add_chassis(self, chassis: SwitchChassis):
+        """
+        Selects a SwitchChassis to add to the rack
+        """
         chassis.drag_started.connect(self.drag_started.emit)
         chassis.drag_moved.connect(self.drag_moved.emit)
         chassis.drag_released.connect(self.drag_released.emit)

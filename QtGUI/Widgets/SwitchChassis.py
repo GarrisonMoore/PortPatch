@@ -8,6 +8,9 @@ from QtGUI.Port.PortWidget import PortWidget
 from Utils.Tools import truncate_text
 
 class SwitchChassis(QFrame):
+    """
+    Represents a 24-port gigabit switch
+    """
 
     drag_started = Signal(object)
     drag_moved = Signal(object)
@@ -46,7 +49,6 @@ class SwitchChassis(QFrame):
         glow_center = "rgb(14, 46, 22)" if is_up else "rgb(38, 22, 8)"
         glow_mid = "rgb(7, 26, 12)" if is_up else "rgb(22, 13, 5)"
 
-        # 2. Give the box a layout so it holds items inside it
         grid = QGridLayout(self)
 
         self.label = CRTScreenLabel(

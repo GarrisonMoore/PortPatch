@@ -2,7 +2,10 @@ from PySide6.QtWidgets import QDialog, QLineEdit, QLabel, QCheckBox, QComboBox, 
 from Networking.Objects import PortJack
 
 class PortConfigWindow(QDialog):
-    def __init__(self, jack: PortJack, parent=None):
+    """
+    A sub-window to configure a portjack
+    """
+    def __init__(self, jack: PortJack):
         super().__init__()
 
         self.jack = jack
@@ -99,5 +102,3 @@ class PortConfigWindow(QDialog):
             print(f"{self.jack.jack_id} config saved:\n"
                   f"[Port: {self.jack.port}]\n")
         self.accept()
-
-        print(f"{self.jack.jack_id} config saved.")

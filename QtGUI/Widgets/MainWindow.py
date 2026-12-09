@@ -4,7 +4,7 @@ from PySide6.QtWidgets import (
     QLabel, QScrollArea
 )
 from PySide6.QtCore import Qt, QTimer
-from QtGUI.Cable.PatchBay import PatchBay
+from QtGUI.Cable.CableManager import CableManager
 from QtGUI.Threading import AsyncRelayThread, ScanWorker
 from Networking.Backend import RouterUnit, NetworkBackend, NetworkInterface
 from QtGUI.Widgets.Rack import Rack
@@ -36,7 +36,7 @@ class MainWindow(QMainWindow):
         self.main_layout = QHBoxLayout(self.container)
 
         # PatchBay
-        self.patch_bay = PatchBay(self.container, self.relay_thread)
+        self.patch_bay = CableManager(self.container, self.relay_thread)
 
         # Local Rack
         self.local_rack = Rack("Local Hosts")
